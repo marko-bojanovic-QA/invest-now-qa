@@ -36,9 +36,22 @@ The browser opens at http://localhost:5173. Stop the app with `Ctrl + C`.
 | `npm start` | Starts the app and opens the browser |
 | `npm run dev` | Starts the app without a browser, and restarts it when the server code changes |
 | `npm run reset` | Deletes **all** accounts and makes the demo account as new |
+| `npm test` | Runs the Playwright tests |
+| `npm run test:ui` | Runs them in Playwright's own window, step by step |
+| `npm run test:report` | Opens the report of the last run |
 | `npm run typecheck` | Checks the types |
 
 The demo account is `demo@investnow.test` with the password `demo1234`. The database is one file, `data/invest-now.db`.
+
+## The tests
+
+They need a browser, which is installed once:
+
+```bash
+npx playwright install chromium
+```
+
+`npm test` starts its own copy of the app at port 5200 with its own database, `data/test.db`, and makes the demo account as new. The app you use yourself can keep running.
 
 ## The assistant
 
