@@ -9,13 +9,13 @@
   },
   "scripts": {
     "setup": "npx --yes --package node@22 npm install",
-    "start": "tsx --disable-warning=ExperimentalWarning server/index.ts --open",
-    "dev": "tsx watch --disable-warning=ExperimentalWarning server/index.ts",
-    "reset": "tsx --disable-warning=ExperimentalWarning server/reset.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning app/server/index.ts --open",
+    "dev": "tsx watch --disable-warning=ExperimentalWarning app/server/index.ts",
+    "reset": "tsx --disable-warning=ExperimentalWarning app/server/reset.ts",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
-    "test:server": "npm run reset && tsx --disable-warning=ExperimentalWarning server/index.ts",
+    "test:server": "npm run reset && tsx --disable-warning=ExperimentalWarning app/server/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

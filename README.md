@@ -1,57 +1,70 @@
-# Invest Now
+# Invest Now: test automation for a demo investment app
 
-A paper-trading demo app, built to showcase QA automation.
+[![Tests](https://github.com/marko-bojanovic-QA/invest-now-qa/actions/workflows/tests.yml/badge.svg)](https://github.com/marko-bojanovic-QA/invest-now-qa/actions/workflows/tests.yml)
+
+A Playwright and TypeScript test suite for a small app in which people practise buying and selling shares with virtual money. It covers the pages, the API and the database, and runs in GitHub Actions on every push.
+
+![The Market page of Invest Now](docs/market.png)
 
 > Demo project. No real money, no real stocks, no investment advice.
 
-The application code was written with the help of AI. The focus of this repository is the testing.
+## How it is tested
 
-## What the app does
+The app is about money, so the tests start from what could cost a user money or trust:
 
-- Register and sign in. Every new account gets $10,000 of virtual money.
-- Buy and sell five invented stocks at fixed prices, with a review before every order.
-- See the portfolio, filter the transaction history and export it as a CSV file.
-- Ask an assistant about your own account.
-- Use it in English or Danish.
+| Risk | How it is checked | Rules |
+| --- | --- | --- |
+| A purchase is charged twice | Double click, a lost connection, and the same order sent twice at once | TRD-6, TRD-11 |
+| More is spent than there is | The exact limit, one step over it, and four orders at the same time | TRD-2 |
+| Cash, shares and history disagree | SQL checks that work out every account again from its transactions | TRD-4, TRD-5 |
+| Someone sees another person's account | API calls without a session, with an old session, and as another user | ACC-6 to ACC-8 |
+| The assistant gives advice or a wrong amount | Its answers are compared with the account | AST-2, AST-6 |
 
-The exact behaviour is in [docs/RULES.md](docs/RULES.md).
+Each test title starts with the ID of the rule it checks. All rules are in [docs/RULES.md](docs/RULES.md).
+
+| Folder | What it holds |
+| --- | --- |
+| [`tests/ui`](tests/ui) | Tests of the pages |
+| [`tests/api`](tests/api) | Tests of what the pages cannot show or send |
+| [`tests/db`](tests/db) | SQL checks of what was stored |
+| [`tests/pages`](tests/pages) | One page object for each page. What they share is in `BasePage` |
+| [`docs/TEST_STYLE.md`](docs/TEST_STYLE.md) | The rules for writing tests: semantic locators, page objects, independent tests |
+| [`docs/FINDINGS.md`](docs/FINDINGS.md) | What testing found, and what was done about it |
+| [`app`](app) | The app itself: `web` is the pages, `server` the API, `shared` what both use |
+
+To see whether the tests are worth anything, the app was broken on purpose in 13 ways, such as a total that is one cent off or a filter that does nothing. The tests noticed 12. The one they missed led to a new test, which catches it now.
+
+**Not covered yet:** the CSV file in Danish, most rules of the assistant, its real AI mode, browsers other than Chromium, speed and accessibility.
+
+## The use of AI
+
+The app and the tests were written with the help of AI (Claude). The tests follow the rules in [docs/TEST_STYLE.md](docs/TEST_STYLE.md).
 
 ## Run it
 
 You need [Node.js](https://nodejs.org) 20 or newer. The project brings its own Node 22 and leaves yours as it is.
 
-**On a Mac:** double-click `Start Invest Now.command`.
-
-**In a terminal:**
-
 ```bash
-npm run setup   # only the first time
-npm start
+npm run setup                     # only the first time
+npx playwright install chromium   # only the first time
+npm test
 ```
 
-The browser opens at http://localhost:5173. Stop the app with `Ctrl + C`.
+`npm test` starts its own copy of the app at port 5200 with its own database, `data/test.db`, and makes the demo account as new. An app that is already open keeps running.
+
+To use the app yourself, run `npm start`. On a Mac you can also double-click `Start Invest Now.command`. The browser opens at http://localhost:5173. Stop the app with `Ctrl + C`.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Starts the app and opens the browser |
-| `npm run dev` | Starts the app without a browser, and restarts it when the server code changes |
-| `npm run reset` | Deletes **all** accounts and makes the demo account as new |
-| `npm test` | Runs the Playwright tests |
+| `npm test` | Runs all tests |
 | `npm run test:ui` | Runs them in Playwright's own window, step by step |
 | `npm run test:report` | Opens the report of the last run |
 | `npm run typecheck` | Checks the types |
+| `npm start` | Starts the app and opens the browser |
+| `npm run dev` | Starts the app without a browser, and restarts it when the server code changes |
+| `npm run reset` | Deletes **all** accounts and makes the demo account as new |
 
 The demo account is `demo@investnow.test` with the password `demo1234`. The database is one file, `data/invest-now.db`.
-
-## The tests
-
-They need a browser, which is installed once:
-
-```bash
-npx playwright install chromium
-```
-
-`npm test` starts its own copy of the app at port 5200 with its own database, `data/test.db`, and makes the demo account as new. The app you use yourself can keep running.
 
 ## The assistant
 

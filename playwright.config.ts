@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { DB_PATH, PORT } from './tests/environment.ts';
 
-// The tests have a port and a database of their own, so they never touch the accounts of the app at 5173.
-const PORT = 5200;
 const baseURL = `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
 
@@ -11,7 +10,7 @@ export default defineConfig({
   // A forgotten test.only must not pass as a full run.
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], ...(isCI ? [['github'] as const] : [])],
   use: {
     baseURL,
     locale: 'en-US',
@@ -26,7 +25,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       PORT: String(PORT),
-      DB_PATH: 'data/test.db',
+      DB_PATH,
       // Always the free demo answers, also when .env holds a key.
       ASSISTANT_API_KEY: '',
     },

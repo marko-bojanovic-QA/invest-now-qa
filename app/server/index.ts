@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { resolve } from 'node:path';
 import { createServer as createVite } from 'vite';
 import { createApp } from './app.ts';
 import { assistantMode } from './assistant/index.ts';
@@ -38,6 +39,7 @@ const app = createApp(db);
 const server = createServer(app);
 // Vite serves the pages and shows changes to the code at once.
 const vite = await createVite({
+  root: resolve(import.meta.dirname, '..'),
   server: { middlewareMode: true, hmr: { server } },
   appType: 'spa',
   logLevel: 'warn',

@@ -16,6 +16,7 @@ Each rule has an ID so that a test can refer to it.
 | ACC-7 | Without a session, no account data can be read or changed. |
 | ACC-8 | A user only ever sees their own cash, shares and transactions. |
 | ACC-9 | A demo account with a few trades always exists when the app starts. |
+| ACC-10 | Passwords are stored only as a salted hash, never as they were typed. |
 
 ## Market
 
