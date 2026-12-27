@@ -48,4 +48,12 @@ export class Account {
   async transactions(): Promise<{ side: string; symbol: string; quantity: number }[]> {
     return (await this.request.get('/api/transactions')).json();
   }
+
+  async assertCash(cents: number): Promise<void> {
+    expect((await this.portfolio()).cashCents, 'cash in cents').toBe(cents);
+  }
+
+  async assertTransactionCount(count: number): Promise<void> {
+    expect(await this.transactions(), 'transactions').toHaveLength(count);
+  }
 }

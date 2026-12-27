@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 type PageName = 'Market' | 'Portfolio' | 'History' | 'Assistant';
 
@@ -37,6 +37,30 @@ export abstract class BasePage {
 
   async signOut(): Promise<void> {
     await this.signOutButton.click();
+  }
+
+  async assertHeading(text: string): Promise<void> {
+    await expect(this.heading).toHaveText(text);
+  }
+
+  async assertCash(amount: string): Promise<void> {
+    await expect(this.cash).toHaveText(amount);
+  }
+
+  async assertSharesValue(amount: string): Promise<void> {
+    await expect(this.sharesValue).toHaveText(amount);
+  }
+
+  async assertTotal(amount: string): Promise<void> {
+    await expect(this.total).toHaveText(amount);
+  }
+
+  async assertErrorMessage(text: string): Promise<void> {
+    await expect(this.errorMessage).toHaveText(text);
+  }
+
+  async assertStatusMessage(text: string): Promise<void> {
+    await expect(this.statusMessage).toHaveText(text);
   }
 
   protected async goTo(path: string): Promise<void> {

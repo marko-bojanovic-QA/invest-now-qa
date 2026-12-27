@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
 export class MarketPage extends BasePage {
@@ -20,5 +20,14 @@ export class MarketPage extends BasePage {
 
   async openStock(name: string): Promise<void> {
     await this.stocks.getByRole('link', { name }).click();
+  }
+
+  async assertStockCount(count: number): Promise<void> {
+    await expect(this.stocks).toHaveCount(count);
+  }
+
+  async assertStock(name: string, description: string, price: string): Promise<void> {
+    await expect(this.stock(name)).toContainText(description);
+    await expect(this.stock(name)).toContainText(`${price} per share`);
   }
 }

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
 export class StockPage extends BasePage {
@@ -48,12 +48,45 @@ export class StockPage extends BasePage {
 
   async buy(quantity: number): Promise<void> {
     await this.reviewOrder(quantity);
-    await this.confirmPurchaseButton.click();
+    await this.confirmPurchase();
   }
 
   async sell(quantity: number): Promise<void> {
-    await this.sellTab.click();
+    await this.openSellTab();
     await this.reviewOrder(quantity);
     await this.confirmSaleButton.click();
+  }
+
+  async confirmPurchase(): Promise<void> {
+    await this.confirmPurchaseButton.click();
+  }
+
+  async doubleClickConfirmPurchase(): Promise<void> {
+    await this.confirmPurchaseButton.dblclick();
+  }
+
+  async cancelReview(): Promise<void> {
+    await this.cancelButton.click();
+  }
+
+  async openSellTab(): Promise<void> {
+    await this.sellTab.click();
+  }
+
+  async assertOwned(quantity: string): Promise<void> {
+    await expect(this.owned).toHaveText(quantity);
+  }
+
+  async assertReview(total: string, cashAfterwards: string): Promise<void> {
+    await expect(this.dialogTotal).toHaveText(total);
+    await expect(this.cashAfterwards).toHaveText(cashAfterwards);
+  }
+
+  async assertReviewClosed(): Promise<void> {
+    await expect(this.reviewDialog).toBeHidden();
+  }
+
+  async assertSafeRetryOffered(): Promise<void> {
+    await expect(this.reviewDialog.getByRole('alert')).toContainText('The order will not go through twice.');
   }
 }

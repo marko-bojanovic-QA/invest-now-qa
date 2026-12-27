@@ -1,7 +1,9 @@
 import { PASSWORD } from '../Account.ts';
 import { expect, test } from '../fixtures.ts';
 
-test('ACC-2: same email in capitals and with spaces cannot be registered again', async ({ apiAccount, request }) => {
+test('Same email in capitals and with spaces cannot be registered again', {
+  annotation: { type: 'rule', description: 'ACC-2' },
+}, async ({ apiAccount, request }) => {
   const email = `  ${apiAccount.email.toUpperCase()} `;
 
   const response = await request.post('/api/auth/register', { data: { email, password: PASSWORD } });
@@ -16,7 +18,9 @@ for (const { length, status } of [
   { length: 200, status: 201 },
   { length: 201, status: 400 },
 ]) {
-  test(`ACC-3: password of ${length} characters gets status ${status}`, async ({ request }) => {
+  test(`Password of ${length} characters gets status ${status}`, {
+    annotation: { type: 'rule', description: 'ACC-3' },
+  }, async ({ request }) => {
     const email = `length-${length}-${Date.now()}@investnow.test`;
 
     const response = await request.post('/api/auth/register', { data: { email, password: 'x'.repeat(length) } });
@@ -25,7 +29,9 @@ for (const { length, status } of [
   });
 }
 
-test('ACC-6: a session that was signed out is refused by the server', async ({ apiAccount: _, request }) => {
+test('A session that was signed out is refused by the server', {
+  annotation: { type: 'rule', description: 'ACC-6' },
+}, async ({ apiAccount: _, request }) => {
   // A copy of the cookie, as someone could have who used the same computer.
   const [{ name, value }] = (await request.storageState()).cookies;
   const headers = { cookie: `${name}=${value}` };
@@ -37,7 +43,9 @@ test('ACC-6: a session that was signed out is refused by the server', async ({ a
 });
 
 for (const path of ['/api/portfolio', '/api/transactions', '/api/stocks', '/api/assistant']) {
-  test(`ACC-7: ${path} cannot be read without a session`, async ({ request }) => {
+  test(`${path} cannot be read without a session`, {
+    annotation: { type: 'rule', description: 'ACC-7' },
+  }, async ({ request }) => {
     const response = await request.get(path);
 
     expect(response.status()).toBe(401);
@@ -45,7 +53,9 @@ for (const path of ['/api/portfolio', '/api/transactions', '/api/stocks', '/api/
   });
 }
 
-test('ACC-7: an order cannot be placed without a session', async ({ request }) => {
+test('An order cannot be placed without a session', {
+  annotation: { type: 'rule', description: 'ACC-7' },
+}, async ({ request }) => {
   const data = { clientOrderId: 'no-session-1', side: 'BUY', symbol: 'NLYS', quantity: 1 };
 
   const response = await request.post('/api/orders', { data });
@@ -53,12 +63,14 @@ test('ACC-7: an order cannot be placed without a session', async ({ request }) =
   expect(response.status()).toBe(401);
 });
 
-test('ACC-8: a purchase is not visible to another user', async ({ apiAccount, otherAccount }) => {
+test('A purchase is not visible to another user', {
+  annotation: { type: 'rule', description: 'ACC-8' },
+}, async ({ apiAccount, otherAccount }) => {
   await apiAccount.buy('NLYS', 5);
 
   const other = await otherAccount.portfolio();
 
   expect(other.cashCents).toBe(1_000_000);
   expect(other.holdings).toEqual([]);
-  expect(await otherAccount.transactions()).toEqual([]);
+  await otherAccount.assertTransactionCount(0);
 });

@@ -1,29 +1,41 @@
-import { expect, test } from '../fixtures.ts';
+import { test } from '../fixtures.ts';
 
-test('ACC-4: portfolio of a new account is empty', async ({ account: _, portfolioPage }) => {
+const NORDLYS = { symbol: 'NLYS', name: 'Nordlys Energy' };
+const HAVN = { symbol: 'HAVN', name: 'Havn Shipping' };
+
+test('Portfolio of a new account is empty', {
+  annotation: { type: 'rule', description: 'ACC-4' },
+}, async ({ account: _, portfolioPage }) => {
   await portfolioPage.open();
 
-  await expect(portfolioPage.emptyMessage).toBeVisible();
+  await portfolioPage.assertEmpty();
 });
 
-test('TRD-4, TRD-5: bought shares are listed with quantity, price and value', async ({ account, portfolioPage }) => {
-  await account.buy('HAVN', 10);
+test('Bought shares are listed with quantity, price and value', {
+  annotation: { type: 'rule', description: 'TRD-4, TRD-5' },
+}, async ({ account, portfolioPage }) => {
+  await account.buy(HAVN.symbol, 10);
 
   await portfolioPage.open();
 
-  const cells = portfolioPage.holding('Havn Shipping').getByRole('cell');
-  await expect(cells).toHaveText(['10', '$45.50', '$455.00', /Sell/]);
+  await portfolioPage.assertHolding(HAVN.name, '10', '$45.50', '$455.00');
 });
 
-test('TRD-3: selling all shares removes the stock from the portfolio', async ({ account, portfolioPage, stockPage }) => {
-  await account.buy('NLYS', 3);
+test('Selling all shares removes the stock from the portfolio', {
+  annotation: { type: 'rule', description: 'TRD-3' },
+}, async ({ account, portfolioPage, stockPage }) => {
+  await account.buy(NORDLYS.symbol, 3);
   await portfolioPage.open();
 
-  await portfolioPage.startSelling('Nordlys Energy');
-  await stockPage.sell(3);
-  await expect(stockPage.statusMessage).toHaveText('Sale complete: 3 × Nordlys Energy for $300.00.');
-  await stockPage.goToPage('Portfolio');
+  await test.step('Sell all shares', async () => {
+    await portfolioPage.startSelling(NORDLYS.name);
+    await stockPage.sell(3);
+    await stockPage.assertStatusMessage(`Sale complete: 3 × ${NORDLYS.name} for $300.00.`);
+  });
 
-  await expect(portfolioPage.emptyMessage).toBeVisible();
-  await expect(portfolioPage.cash).toHaveText('$10,000.00');
+  await test.step('Look at the portfolio again', async () => {
+    await stockPage.goToPage('Portfolio');
+    await portfolioPage.assertEmpty();
+    await portfolioPage.assertCash('$10,000.00');
+  });
 });

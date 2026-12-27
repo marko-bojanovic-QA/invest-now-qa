@@ -4,7 +4,9 @@ import { query } from './database.ts';
 
 // These tests look behind the API: is what was stored right, and does it agree with itself?
 
-test('TRD-5: a purchase is stored in the cash, the shares and the transactions', async ({ apiAccount }) => {
+test('A purchase is stored in the cash, the shares and the transactions', {
+  annotation: { type: 'rule', description: 'TRD-5' },
+}, async ({ apiAccount }) => {
   await apiAccount.buy('NLYS', 5);
 
   const rows = await query(
@@ -21,7 +23,9 @@ test('TRD-5: a purchase is stored in the cash, the shares and the transactions',
   ]);
 });
 
-test('TRD-3: selling all shares leaves no row for the stock', async ({ apiAccount }) => {
+test('Selling all shares leaves no row for the stock', {
+  annotation: { type: 'rule', description: 'TRD-3' },
+}, async ({ apiAccount }) => {
   await apiAccount.buy('NLYS', 5);
 
   await apiAccount.sell('NLYS', 5);
@@ -33,7 +37,9 @@ test('TRD-3: selling all shares leaves no row for the stock', async ({ apiAccoun
   expect(holdings).toEqual([]);
 });
 
-test('TRD-5: a rejected purchase leaves no transaction', async ({ apiAccount }) => {
+test('A rejected purchase leaves no transaction', {
+  annotation: { type: 'rule', description: 'TRD-5' },
+}, async ({ apiAccount }) => {
   const response = await apiAccount.placeOrder({ side: 'BUY', symbol: 'NLYS', quantity: 101 });
   expect(response.status()).toBe(409);
 
@@ -47,7 +53,9 @@ test('TRD-5: a rejected purchase leaves no transaction', async ({ apiAccount }) 
 
 // The next two go over the accounts of all tests, so they get stronger with every test that trades.
 
-test('TRD-4, TRD-5: cash of every account follows from its transactions', async ({ apiAccount }) => {
+test('Cash of every account follows from its transactions', {
+  annotation: { type: 'rule', description: 'TRD-4, TRD-5' },
+}, async ({ apiAccount }) => {
   await apiAccount.buy('HAVN', 7);
   await apiAccount.sell('HAVN', 2);
 
@@ -62,7 +70,9 @@ test('TRD-4, TRD-5: cash of every account follows from its transactions', async 
   expect(wrongAccounts).toEqual([]);
 });
 
-test('TRD-5: shares of every account follow from its transactions', async ({ apiAccount }) => {
+test('Shares of every account follow from its transactions', {
+  annotation: { type: 'rule', description: 'TRD-5' },
+}, async ({ apiAccount }) => {
   await apiAccount.buy('SMRB', 9);
   await apiAccount.sell('SMRB', 4);
 
@@ -77,7 +87,9 @@ test('TRD-5: shares of every account follow from its transactions', async ({ api
   expect(wrongShares).toEqual([]);
 });
 
-test('ACC-10: the password is not stored as it was typed', async ({ apiAccount }) => {
+test('The password is not stored as it was typed', {
+  annotation: { type: 'rule', description: 'ACC-10' },
+}, async ({ apiAccount }) => {
   const [user] = await query('SELECT password_hash FROM users WHERE email = ?', apiAccount.email);
 
   expect(user.password_hash).toMatch(/^[0-9a-f]+:[0-9a-f]+$/);

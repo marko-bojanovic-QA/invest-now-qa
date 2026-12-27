@@ -15,11 +15,13 @@ Tests are in TypeScript with `@playwright/test`. Names, comments and commit mess
 - Every page class extends `BasePage`.
 - Locators are `readonly` fields set in the constructor. A locator that needs a value is a method, such as `stock(name)`.
 - Methods are named after what the user does: `signIn`, `reviewOrder`, `filterByType`.
-- No assertions in page objects. They stay in the test, where the reader looks for them.
+- Checks of a page are `assert` methods of its page object: `assertCash('$9,500.00')`, `assertOwned('5')`. The test then reads like a list of steps.
+- The expected value always comes from the test, so that it is visible there. An `assert` method never works it out by itself.
+- A check that only one test needs, such as the lines of a CSV file, may stay in the test as `expect`.
 
 ## BasePage
 
-- It holds what several pages share: heading, menu, messages, account summary, sign out, language.
+- It holds what several pages share: heading, menu, messages, account summary, sign out, language, and the `assert` methods for them.
 - When the same method or locator is needed in a second page object, move it to `BasePage`.
 - What only one page has stays in that page.
 
@@ -37,12 +39,17 @@ Use the first one that fits:
 
 ## Tests
 
-- One behaviour in each test. The title starts with the rule: `TRD-2: all the cash can be spent`.
-- Three parts, with an empty line between them: prepare, act, check.
-- Each test runs alone and in any order. It makes its own account with the `account` fixture.
+- One behaviour in each test. The title says it in plain words: `All the cash can be spent`.
+- The rule is in the annotation: `annotation: { type: 'rule', description: 'TRD-2' }`. The report shows it.
+- Test data and messages that repeat are constants at the top of the file.
+- Short tests have three parts, with an empty line between them: prepare, act, check.
+- A test with several stages uses `test.step` for each, named after what the user does.
+- Each test runs alone and in any order. It makes its own account with the `account` fixture, so there is nothing to put back afterwards.
+- No test builds on what another one saved. Change, check and change back belong in one test.
+- No `console.log`. The steps are in the report.
 - Prepare data through the API, before the page is opened. Click only through what the test is about.
 - Never change the shared demo account. Other tests rely on its amounts.
-- Use assertions that wait: `await expect(locator).toHaveText(...)`. No `waitForTimeout`.
+- Use assertions that wait: `await expect(locator).toHaveText(...)`, also inside `assert` methods. No `waitForTimeout`.
 - Write expected amounts as plain values, such as `'$9,500.00'`. Do not calculate them with the app's own logic.
 - Test the edges: the last allowed value and the first one that is not.
 - Same test with several values: a `for` loop over the values, with the value in the title.
@@ -57,14 +64,19 @@ Use the first one that fits:
 ## Example
 
 ```ts
-test('TRD-3: more shares than owned cannot be sold', async ({ account, stockPage }) => {
-  await account.buy('NLYS', 3);
-  await stockPage.open('NLYS');
-  await stockPage.sellTab.click();
+const STOCK = { symbol: 'NLYS', name: 'Nordlys Energy' };
+const NOT_ENOUGH_SHARES = "You don't own that many shares.";
+
+test('More shares than owned cannot be sold', {
+  annotation: { type: 'rule', description: 'TRD-3' },
+}, async ({ account, stockPage }) => {
+  await account.buy(STOCK.symbol, 3);
+  await stockPage.open(STOCK.symbol);
+  await stockPage.openSellTab();
 
   await stockPage.reviewOrder(4);
 
-  await expect(stockPage.errorMessage).toHaveText("You don't own that many shares.");
-  await expect(stockPage.owned).toHaveText('3');
+  await stockPage.assertErrorMessage(NOT_ENOUGH_SHARES);
+  await stockPage.assertOwned('3');
 });
 ```

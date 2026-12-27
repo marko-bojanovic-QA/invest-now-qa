@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
 export class PortfolioPage extends BasePage {
@@ -21,5 +21,14 @@ export class PortfolioPage extends BasePage {
 
   async startSelling(name: string): Promise<void> {
     await this.page.getByRole('link', { name: `Sell ${name}` }).click();
+  }
+
+  async assertEmpty(): Promise<void> {
+    await expect(this.emptyMessage).toBeVisible();
+  }
+
+  async assertHolding(name: string, quantity: string, price: string, value: string): Promise<void> {
+    // The last cell holds the links to buy and sell.
+    await expect(this.holding(name).getByRole('cell')).toHaveText([quantity, price, value, /Sell/]);
   }
 }

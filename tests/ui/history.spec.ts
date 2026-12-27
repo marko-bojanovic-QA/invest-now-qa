@@ -1,5 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { expect, test } from '../fixtures.ts';
+
+const NORDLYS = 'Nordlys Energy';
+const HAVN = 'Havn Shipping';
+const CSV_HEADER = 'Date,Type,Stock,Symbol,Quantity,Price (USD),Total (USD)';
 
 test.beforeEach(async ({ account, historyPage }) => {
   await account.buy('NLYS', 5);
@@ -8,28 +11,41 @@ test.beforeEach(async ({ account, historyPage }) => {
   await historyPage.open();
 });
 
-test('HIS-1: transactions are listed newest first', async ({ historyPage }) => {
-  await expect(historyPage.transactions).toHaveText([/Sale.*Nordlys/, /Purchase.*Havn/, /Purchase.*Nordlys/]);
+test('Transactions are listed newest first', {
+  annotation: { type: 'rule', description: 'HIS-1' },
+}, async ({ historyPage }) => {
+  await historyPage.assertTransactions([
+    { type: 'Sale', stock: NORDLYS },
+    { type: 'Purchase', stock: HAVN },
+    { type: 'Purchase', stock: NORDLYS },
+  ]);
 });
 
-test('HIS-3: type and stock filters work together', async ({ historyPage }) => {
-  await historyPage.filterByType('Purchase');
-  await expect(historyPage.statusMessage).toHaveText('Showing 2 of 3 transactions');
+test('Type and stock filters work together', {
+  annotation: { type: 'rule', description: 'HIS-3' },
+}, async ({ historyPage }) => {
+  await test.step('Filter by type', async () => {
+    await historyPage.filterByType('Purchase');
+    await historyPage.assertShown(2, 3);
+  });
 
-  await historyPage.filterByStock('Nordlys Energy');
-
-  await expect(historyPage.statusMessage).toHaveText('Showing 1 of 3 transactions');
-  await expect(historyPage.transactions).toHaveText([/Purchase.*Nordlys/]);
+  await test.step('Filter by stock as well', async () => {
+    await historyPage.filterByStock(NORDLYS);
+    await historyPage.assertShown(1, 3);
+    await historyPage.assertTransactions([{ type: 'Purchase', stock: NORDLYS }]);
+  });
 });
 
-test('HIS-4, HIS-5: CSV file holds the filtered transactions, with a decimal point', async ({ historyPage, page }) => {
-  await historyPage.filterByStock('Nordlys Energy');
+test('CSV file holds the filtered transactions, with a decimal point', {
+  annotation: { type: 'rule', description: 'HIS-4, HIS-5' },
+}, async ({ historyPage }) => {
+  await historyPage.filterByStock(NORDLYS);
 
-  const [download] = await Promise.all([page.waitForEvent('download'), historyPage.exportButton.click()]);
+  const [header, ...transactions] = await historyPage.exportLines();
 
-  const lines = (await readFile(await download.path(), 'utf8')).split('\r\n');
-  expect(lines).toHaveLength(3);
-  expect(lines[0]).toContain('Date,Type,Stock,Symbol,Quantity,Price (USD),Total (USD)');
-  expect(lines[1]).toMatch(/,Sale,Nordlys Energy,NLYS,1,100\.00,100\.00$/);
-  expect(lines[2]).toMatch(/,Purchase,Nordlys Energy,NLYS,5,100\.00,500\.00$/);
+  expect(header).toContain(CSV_HEADER);
+  expect(transactions).toEqual([
+    expect.stringMatching(/,Sale,Nordlys Energy,NLYS,1,100\.00,100\.00$/),
+    expect.stringMatching(/,Purchase,Nordlys Energy,NLYS,5,100\.00,500\.00$/),
+  ]);
 });

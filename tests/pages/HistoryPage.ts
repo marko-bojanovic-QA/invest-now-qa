@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
 export class HistoryPage extends BasePage {
@@ -30,5 +31,20 @@ export class HistoryPage extends BasePage {
 
   async filterByStock(name: string): Promise<void> {
     await this.stockFilter.selectOption(name);
+  }
+
+  /** Downloads the CSV file and returns its lines. The first one holds the names of the columns. */
+  async exportLines(): Promise<string[]> {
+    const [download] = await Promise.all([this.page.waitForEvent('download'), this.exportButton.click()]);
+    return (await readFile(await download.path(), 'utf8')).split('\r\n');
+  }
+
+  /** Checks the whole list, in the order on the page. */
+  async assertTransactions(expected: { type: 'Purchase' | 'Sale'; stock: string }[]): Promise<void> {
+    await expect(this.transactions).toHaveText(expected.map(({ type, stock }) => new RegExp(`${type}.*${stock}`)));
+  }
+
+  async assertShown(shown: number, all: number): Promise<void> {
+    await this.assertStatusMessage(`Showing ${shown} of ${all} transactions`);
   }
 }

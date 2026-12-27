@@ -20,7 +20,7 @@ The app is about money, so the tests start from what could cost a user money or 
 | Someone sees another person's account | API calls without a session, with an old session, and as another user | ACC-6 to ACC-8 |
 | The assistant gives advice or a wrong amount | Its answers are compared with the account | AST-2, AST-6 |
 
-Each test title starts with the ID of the rule it checks. All rules are in [docs/RULES.md](docs/RULES.md).
+Each test names the rule it checks in its annotation, which the report shows. All rules are in [docs/RULES.md](docs/RULES.md).
 
 | Folder | What it holds |
 | --- | --- |
